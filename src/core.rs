@@ -713,7 +713,20 @@ pub fn safe_filename(name: &str, fallback: &str) -> String {
 // tests/test_core.py (file itu tidak tersedia). Kirim file aslinya untuk
 // paritas penuh.
 
+/// Varian fungsi-bebas dari `AudioCandidate::codec_family`. Logikanya
+/// identik; dibutuhkan oleh `verify` yang tidak punya `AudioCandidate`.
+pub fn codec_family(acodec: Option<&str>) -> String {
+    let c = acodec.unwrap_or("").to_lowercase();
+    if c.starts_with("opus") { return "opus".into(); }
+    if c.starts_with("mp4a") || c.starts_with("aac") { return "aac".into(); }
+    if c.starts_with("vorbis") { return "vorbis".into(); }
+    if c.starts_with("flac") { return "flac".into(); }
+    if c.starts_with("mp3") || c.starts_with("mp2") { return "mp3".into(); }
+    if c.is_empty() { "unknown".into() } else { c }
+}
+
 #[cfg(test)]
+
 mod tests {
     use super::*;
     use serde_json::json;
