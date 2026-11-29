@@ -16,3 +16,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 [[bin]]
 name = "audiopull"
 path = "src/main.rs"
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }

@@ -4,3 +4,6 @@ downloads/
 __pycache__/
 *.pyc
 target/
+*.webm
+*.part
+*.ytdl

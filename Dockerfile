@@ -1,25 +1,23 @@
-FROM python:3.12-slim-bookworm
+# syntax=docker/dockerfile:1.7
+FROM rust:1.100-slim-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release --locked
 
-ENV PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PYTHONDONTWRITEBYTECODE=1
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates ffmpeg curl unzip \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux \
+       -o /usr/local/bin/yt-dlp \
+    && chmod +x /usr/local/bin/yt-dlp \
+    && curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- -y \
+    && ln -sf /usr/local/bin/deno /usr/bin/deno
 
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
-    && rm -rf /var/lib/apt/lists/*
-
+COPY --from=build /src/target/release/audiopull /usr/local/bin/audiopull
+COPY static /app/static
 WORKDIR /app
-COPY requirements.txt ./
-RUN pip install -r requirements.txt
-
-COPY app.py core.py jobs.py verify.py ./
-COPY static/ ./static/
-
-ENV AUDIO_PULL_JOBS=/tmp/audiopull-jobs \
-    AUDIO_PULL_CONCURRENCY=1
+ENV AUDIO_PULL_BIND=0.0.0.0:8000
 EXPOSE 8000
-
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
-  CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=4)" || exit 1
-
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["audiopull"]

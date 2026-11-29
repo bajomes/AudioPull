@@ -48,10 +48,12 @@ name = "audiopull"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "http-body-util",
  "regex",
  "serde",
  "serde_json",
  "tokio",
+ "tower",
  "tower-http",
  "uuid",
  "zip",
