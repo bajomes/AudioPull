@@ -1,64 +1,81 @@
 # AudioPull
 
-AudioPull extracts audio from a YouTube link using yt-dlp and saves it to your
-local folder at the quality it actually has, not a quality that sounds
-impressive. All processing runs inside your own Docker container; no media is
-sent to any third-party service.
+Local YouTube audio extractor with explicit quality profiles. Rust backend,
+with `yt-dlp` and `ffmpeg` as subprocesses.
 
-## Why not "MP3 320kbps"
+## Architecture
 
-YouTube's audio source is almost always 128-160 kbit/s. Converting it to MP3
-320kbps produces a file about 2.5x larger with no extra fidelity. AudioPull
-probes the source first, shows the real codec and bitrate, and warns you when
-the requested option cannot improve the result.
+AudioPull is a Rust service that orchestrates two well-maintained tools:
 
-The default is M4A stream copy. YouTube's native AAC is remuxed with no
-re-encode, so there is no generation loss, and it plays on essentially every
-car head unit.
+- **`yt-dlp`** handles YouTube extraction, format selection, and download.
+- **`ffmpeg`** handles audio transcoding and metadata embedding.
 
-## Quick start
+The Rust layer owns the HTTP API, job queue, quality-profile logic, title
+cleaning, and output verification. It does not reimplement YouTube
+extraction — that would mean maintaining a moving target against a
+changing private API, which is exactly the problem `yt-dlp` exists to
+solve. `yt-dlp` remains the sole dependency that needs updating when
+YouTube changes; the Rust code does not.
 
-    docker compose up --build -d
+## Prerequisites
 
-Open http://127.0.0.1:8001 (the port is bound to localhost). Results are
-written to ./downloads on the host and can also be downloaded from the browser
-as a single file or a ZIP.
+- `yt-dlp` in `$PATH`
+- `ffmpeg` and `ffprobe` in `$PATH`
+- `deno` for YouTube JS challenges (required since yt-dlp 2025+)
+- Rust 1.75+ to build from source
 
-For private or age-restricted videos, place a cookies.txt (Netscape format) in
-the repository root. It is mounted read-only to /secrets/cookies.txt and is
-listed in .gitignore.
+## Build and run
 
-## Output verification
+```bash
+cargo build --release
+AUDIO_PULL_BIND=127.0.0.1:8000 ./target/release/audiopull
 
-The same principle as PhotoLUT: never trust the pipeline, verify the output.
-Every file is probed with ffprobe after it finishes, and the UI reports the
-codec, bitrate, sample rate, cover art, and tags that are actually present. If
-a stream-copy profile was silently re-encoded by yt-dlp, AudioPull flags it as
-a warning instead of staying quiet.
+Docker
+bash
 
-## Limits
+docker compose up -d --build
+# or
+docker build -t audiopull:rust .
+docker run --rm -p 8000:8000 audiopull:rust
 
-- Up to 50 entries per playlist (AUDIO_PULL_PLAYLIST_MAX).
-- One download at a time by default; AUDIO_PULL_CONCURRENCY=2 for two.
-- YouTube changes its extractor periodically. When downloads start failing,
-  rebuild the image to pick up the latest yt-dlp: docker compose up --build -d
+The image bundles yt-dlp, deno, and ffmpeg so the container is
+self-contained.
+Environment variables
+Variable	Default	Description
+AUDIO_PULL_BIND	127.0.0.1:8000	Bind address
+AUDIO_PULL_JOBS	$TMPDIR/audiopull-jobs	Job working directory
+AUDIO_PULL_DOWNLOADS	(empty)	Optional folder for a copy of each final file
+AUDIO_PULL_CONCURRENCY	1	Parallel jobs (max 2)
+AUDIO_PULL_PLAYLIST_MAX	50	Maximum playlist entries
+AUDIO_PULL_PROBE_TIMEOUT	45	Probe timeout in seconds
+YOUTUBE_COOKIES	(empty)	Path to cookies.txt for restricted videos
+Quality profiles
+Key	Format	Re-encode	Use case
+m4a (default)	AAC stream copy	no	Plays on virtually every car head unit
+original	Native (Opus/AAC)	no	Highest source fidelity, limited player support
+mp3-v0	MP3 VBR ~245 kbps	yes	Subjectively transparent, saves space
+mp3-320	MP3 CBR 320 kbps	yes	Maximum compatibility
+opus	Opus 160 kbps	yes	Best quality per bit, poor car support
+flac	FLAC (lossless container)	yes	Archival; 3-5x MP3 V0 size
+API
+Method	Path	Purpose
+GET	/api/health	Status, dependency versions, build marker
+GET	/api/profiles	Quality profiles
+POST	/api/probe	Metadata, audio candidates, per-profile advice
+POST	/api/jobs	Create a download job (202 Accepted)
+GET	/api/jobs	List all jobs (newest first)
+GET	/api/jobs/{id}	Job snapshot
+POST	/api/jobs/{id}/cancel	Request cancellation
+GET	/api/jobs/{id}/download	Download the file (single file or ZIP)
+DELETE	/api/jobs/{id}	Delete job and its files
+Testing
+bash
 
-## Development
+cargo test                    # 81 unit + 8 HTTP integration tests
+cargo test --test http        # integration only
 
-    python -m venv .venv && source .venv/bin/activate
-    pip install -r requirements.txt pytest
-    pytest -q
+Disclaimer
 
-The unit tests need neither network access nor yt-dlp. They cover format
-ranking, the quality matrix, the warning messages, filename normalisation, and
-the generation-loss checker.
-
-## Scope
-
-This tool is intended for personal use of content you own or are permitted to
-download. Downloading from YouTube violates that platform's Terms of Service;
-responsibility for its use rests with you.
-
-## License
-
-MIT. See LICENSE.
+This tool violates YouTube's Terms of Service. Use it for personal use
+with content you have the right to download. No warranty; use at your
+own risk.
