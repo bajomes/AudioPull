@@ -31,49 +31,80 @@ cargo build --release
 AUDIO_PULL_BIND=127.0.0.1:8000 ./target/release/audiopull
 
 Docker
+
+With compose:
 bash
 
 docker compose up -d --build
-# or
+
+Without compose:
+bash
+
 docker build -t audiopull:rust .
 docker run --rm -p 8000:8000 audiopull:rust
 
 The image bundles yt-dlp, deno, and ffmpeg so the container is
 self-contained.
 Environment variables
-Variable	Default	Description
-AUDIO_PULL_BIND	127.0.0.1:8000	Bind address
-AUDIO_PULL_JOBS	$TMPDIR/audiopull-jobs	Job working directory
-AUDIO_PULL_DOWNLOADS	(empty)	Optional folder for a copy of each final file
-AUDIO_PULL_CONCURRENCY	1	Parallel jobs (max 2)
-AUDIO_PULL_PLAYLIST_MAX	50	Maximum playlist entries
-AUDIO_PULL_PROBE_TIMEOUT	45	Probe timeout in seconds
-YOUTUBE_COOKIES	(empty)	Path to cookies.txt for restricted videos
+
+    AUDIO_PULL_BIND — bind address, default 127.0.0.1:8000.
+
+    AUDIO_PULL_JOBS — job working directory, default $TMPDIR/audiopull-jobs.
+
+    AUDIO_PULL_DOWNLOADS — optional folder for a copy of each final file; empty by default.
+
+    AUDIO_PULL_CONCURRENCY — parallel jobs, default 1 (maximum 2).
+
+    AUDIO_PULL_PLAYLIST_MAX — maximum playlist entries, default 50.
+
+    AUDIO_PULL_PROBE_TIMEOUT — probe timeout in seconds, default 45.
+
+    YOUTUBE_COOKIES — path to cookies.txt for restricted videos; empty by default.
+
 Quality profiles
-Key	Format	Re-encode	Use case
-m4a (default)	AAC stream copy	no	Plays on virtually every car head unit
-original	Native (Opus/AAC)	no	Highest source fidelity, limited player support
-mp3-v0	MP3 VBR ~245 kbps	yes	Subjectively transparent, saves space
-mp3-320	MP3 CBR 320 kbps	yes	Maximum compatibility
-opus	Opus 160 kbps	yes	Best quality per bit, poor car support
-flac	FLAC (lossless container)	yes	Archival; 3-5x MP3 V0 size
+
+The default is m4a because it plays on virtually every car head unit
+with no re-encoding.
+
+    m4a — AAC stream copy, no re-encode. Plays on virtually every car head unit.
+
+    original — Native stream (Opus/AAC), no re-encode. Highest source fidelity, limited player support.
+
+    mp3-v0 — MP3 VBR ~245 kbps, re-encoded. Subjectively transparent, saves space.
+
+    mp3-320 — MP3 CBR 320 kbps, re-encoded. Maximum compatibility.
+
+    opus — Opus 160 kbps, re-encoded. Best quality per bit, poor car support.
+
+    flac — FLAC lossless container, re-encoded. Archival; 3-5x MP3 V0 size.
+
 API
-Method	Path	Purpose
-GET	/api/health	Status, dependency versions, build marker
-GET	/api/profiles	Quality profiles
-POST	/api/probe	Metadata, audio candidates, per-profile advice
-POST	/api/jobs	Create a download job (202 Accepted)
-GET	/api/jobs	List all jobs (newest first)
-GET	/api/jobs/{id}	Job snapshot
-POST	/api/jobs/{id}/cancel	Request cancellation
-GET	/api/jobs/{id}/download	Download the file (single file or ZIP)
-DELETE	/api/jobs/{id}	Delete job and its files
+
+    GET /api/health — status, dependency versions, build marker.
+
+    GET /api/profiles — quality profiles.
+
+    POST /api/probe — metadata, audio candidates, per-profile advice.
+
+    POST /api/jobs — create a download job (202 Accepted).
+
+    GET /api/jobs — list all jobs, newest first.
+
+    GET /api/jobs/{id} — job snapshot.
+
+    POST /api/jobs/{id}/cancel — request cancellation.
+
+    GET /api/jobs/{id}/download — download the file (single file or ZIP).
+
+    DELETE /api/jobs/{id} — delete job and its files.
+
 Testing
 bash
 
-cargo test                    # 81 unit + 8 HTTP integration tests
-cargo test --test http        # integration only
+cargo test                # all tests
+cargo test --test http    # integration only
 
+The suite is 81 unit tests plus 8 HTTP integration tests.
 Disclaimer
 
 This tool violates YouTube's Terms of Service. Use it for personal use
