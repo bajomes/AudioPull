@@ -1,0 +1,14 @@
+services:
+  audiopull:
+    build: .
+    image: audiopull:local
+    ports:
+      - "127.0.0.1:8001:8000"
+    environment:
+      AUDIO_PULL_CONCURRENCY: ${AUDIO_PULL_CONCURRENCY:-1}
+      AUDIO_PULL_PLAYLIST_MAX: ${AUDIO_PULL_PLAYLIST_MAX:-50}
+      AUDIO_PULL_DOWNLOADS: /downloads
+    volumes:
+      - ./cookies.txt:/secrets/cookies.txt:ro
+      - ${AUDIO_PULL_HOST_DOWNLOADS:-./downloads}:/downloads
+    restart: unless-stopped

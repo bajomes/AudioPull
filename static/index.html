@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AudioPull</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>AudioPull</h1>
+    <p class="sub">Extract audio at its real quality. Everything runs locally; nothing is sent to a third party.</p>
+    <p id="health" class="health">checking…</p>
+  </header>
+
+  <section class="card">
+    <label for="url">YouTube link</label>
+    <div class="row">
+      <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
+      <button id="probe" class="primary">Probe</button>
+    </div>
+    <label class="check"><input id="playlist" type="checkbox"> Download full playlist (max <span id="plmax">50</span>)</label>
+  </section>
+
+  <section id="result" class="card" hidden>
+    <div class="head">
+      <img id="thumb" alt="" width="160">
+      <div>
+        <h2 id="title"></h2>
+        <p id="meta"></p>
+      </div>
+    </div>
+
+    <h3>Audio actually available in the source</h3>
+    <table id="sources"><thead><tr><th>ID</th><th>Codec</th><th>Bitrate</th><th>Sample</th><th>Size</th><th></th></tr></thead><tbody></tbody></table>
+
+    <h3>Choose output quality</h3>
+    <div id="profiles"></div>
+
+    <div class="opts">
+      <label class="check"><input id="thumb-opt" type="checkbox" checked> Embed cover art</label>
+      <label class="check"><input id="meta-opt" type="checkbox" checked> Embed metadata (title/artist/date)</label>
+      <label class="check"><input id="clean-opt" type="checkbox" checked> Clean title (remove "Official Video", "HD", etc.)</label>
+      <label class="check"><input id="norm-opt" type="checkbox"> Normalize volume (EBU R128, good for car playlists)</label>
+      <label class="check" id="save-wrap"><input id="save-opt" type="checkbox"> Also save to the host folder</label>
+    </div>
+
+    <div id="advice"></div>
+    <button id="go" class="primary big">Download</button>
+  </section>
+
+  <section id="progress" class="card" hidden>
+    <div class="bar"><div id="bar-fill"></div></div>
+    <p id="stage"></p>
+    <div id="files"></div>
+    <div id="warnings"></div>
+    <div class="row">
+      <a id="dl" class="primary big" hidden>Download result</a>
+      <button id="cancel">Cancel</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
