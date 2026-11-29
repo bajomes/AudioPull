@@ -3,6 +3,8 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+
+use serde::Serialize;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -93,7 +95,7 @@ fn vbr_table_get(q: &str) -> Option<f64> {
 
 // ─── AudioCandidate ────────────────────────────────────────────────────────
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct AudioCandidate {
     pub format_id: String,
     pub ext: String,
@@ -135,7 +137,7 @@ impl AudioCandidate {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct Advice {
     pub level: &'static str,
     pub text: String,
